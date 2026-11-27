@@ -70,9 +70,9 @@ def process_data(df, trimester_choice):
     columns_to_drop = [
         "Nombre de usuario", "Username", "Promedio General", "2025", "Term3 - 2025"
     ]
-    df.drop(columns=columns_to_drop, inplace=True, errors='ignore')
+    df = df.drop(columns=columns_to_drop, errors='ignore')
 
-    df.replace("Missing", pd.NA, inplace=True)
+    df = df.replace("Missing", pd.NA)
 
     exclusion_phrases = ["(Count in Grade)", "Category Score", "Ungraded"]
     columns_info = []
@@ -130,9 +130,8 @@ def process_data(df, trimester_choice):
     }
     
     df_cleaned = df.copy()
-    df_cleaned.rename(columns=rename_dict, inplace=True, errors='ignore')
-    
-    df_cleaned.rename({d['original']: d['new_name'] for d in columns_info}, axis=1, inplace=True)
+    df_cleaned = df_cleaned.rename(columns=rename_dict, errors='ignore')
+    df_cleaned = df_cleaned.rename(columns={d['original']: d['new_name'] for d in columns_info})
 
     groups = {}
     for d in columns_info:
@@ -169,7 +168,7 @@ def process_data(df, trimester_choice):
         final_coded.extend(names + [f"Average {cat}"])
 
     final_order = general_reordered + final_coded
-    df_final = df_cleaned[final_order]
+    df_final = df_cleaned[final_order].copy()
 
     # --- DYNAMIC LOGIC: Use a dynamic column for final grade ---
     final_grade_col = f"{trimester_choice} - 2025"
@@ -186,7 +185,7 @@ def process_data(df, trimester_choice):
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine='xlsxwriter',
                         engine_kwargs={'options': {'nan_inf_to_errors': True}}) as writer:
-        df_final.to_excel(writer, 'Sheet1', startrow=0, index=False)
+        df_final.to_excel(writer, sheet_name='Sheet1', startrow=0, index=False)
         wb = writer.book
         ws = writer.sheets['Sheet1']
 
